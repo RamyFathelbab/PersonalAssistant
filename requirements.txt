@@ -1,0 +1,39 @@
+# Claude Agent SDK
+claude-agent-sdk>=0.1.0
+
+# Web Framework
+fastapi>=0.104.0
+uvicorn>=0.24.0
+websockets>=12.0
+
+# CLI Enhancement
+click>=8.1.0
+rich>=13.7.0
+prompt-toolkit>=3.0.0
+
+# Data Processing
+pydantic>=2.5.0
+python-dotenv>=1.0.0
+pyyaml>=6.0
+
+# Date/Time Management
+python-dateutil>=2.8.0
+pytz>=2023.3
+
+# File Operations
+aiofiles>=23.2.0
+
+# HTTP Requests
+httpx>=0.25.0
+
+# Optional: Calendar Integration
+# google-auth>=2.23.0
+# google-auth-oauthlib>=1.1.0
+# google-api-python-client>=2.100.0
+
+# Optional: Task Management
+# todoist-api-python>=2.1.0
+
+# Development Tools
+pytest>=7.4.0
+black>=23.10.0

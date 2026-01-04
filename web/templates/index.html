@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            height: 90vh;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            display: flex;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: #f8f9fa;
+            border-right: 1px solid #e0e0e0;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .sidebar .section {
+            margin-bottom: 25px;
+        }
+
+        .sidebar .section h3 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .sidebar .info {
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            color: #444;
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            background: #667eea;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .chat-header h1 {
+            font-size: 24px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #fafafa;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .message.user {
+            align-items: flex-end;
+        }
+
+        .message.assistant {
+            align-items: flex-start;
+        }
+
+        .message-bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            border-radius: 18px;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-bubble {
+            background: #667eea;
+            color: white;
+        }
+
+        .message.assistant .message-bubble {
+            background: white;
+            color: #333;
+            border: 1px solid #e0e0e0;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .message.system .message-bubble {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffc107;
+        }
+
+        .typing-indicator {
+            display: none;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 18px;
+            border: 1px solid #e0e0e0;
+            max-width: 70px;
+        }
+
+        .typing-indicator.active {
+            display: inline-block;
+        }
+
+        .typing-indicator span {
+            height: 8px;
+            width: 8px;
+            background: #999;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 2px;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                transform: translateY(0);
+            }
+            30% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .chat-input {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        #messageInput {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        #messageInput:focus {
+            border-color: #667eea;
+        }
+
+        #sendButton {
+            padding: 12px 30px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: background 0.3s;
+        }
+
+        #sendButton:hover {
+            background: #5568d3;
+        }
+
+        #sendButton:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .status {
+            padding: 10px;
+            text-align: center;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .status.connected {
+            color: #28a745;
+        }
+
+        .status.disconnected {
+            color: #dc3545;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                display: none;
+            }
+
+            .container {
+                width: 100%;
+                height: 100vh;
+                border-radius: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <h2>🤖 Assistant Info</h2>
+
+            <div class="section">
+                <h3>Profile Status</h3>
+                <div class="info" id="profileStatus">
+                    Loading...
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>Current Goals</h3>
+                <div class="info" id="goalsInfo">
+                    Loading...
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>Quick Actions</h3>
+                <div class="info" style="cursor: pointer;" onclick="sendQuickMessage('What should I focus on today?')">
+                    📋 Daily Planning
+                </div>
+                <div class="info" style="cursor: pointer;" onclick="sendQuickMessage('Show my current goals')">
+                    🎯 View Goals
+                </div>
+                <div class="info" style="cursor: pointer;" onclick="sendQuickMessage('Help me prioritize my tasks')">
+                    ⚡ Prioritize Tasks
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>Connection</h3>
+                <div class="status" id="connectionStatus">
+                    Connecting...
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Chat Area -->
+        <div class="chat-area">
+            <div class="chat-header">
+                <h1>💬 AI Personal Assistant</h1>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="message system">
+                    <div class="message-bubble">
+                        Welcome! I'm your AI personal assistant. How can I help you today?
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-input">
+                <div class="input-container">
+                    <input
+                        type="text"
+                        id="messageInput"
+                        placeholder="Type your message..."
+                        autocomplete="off"
+                    />
+                    <button id="sendButton">Send</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let isConnected = false;
+
+        // Connect to WebSocket
+        function connect() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.host}/ws/chat`;
+
+            ws = new WebSocket(wsUrl);
+
+            ws.onopen = () => {
+                isConnected = true;
+                updateConnectionStatus('connected', 'Connected');
+                console.log('WebSocket connected');
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                handleMessage(data);
+            };
+
+            ws.onclose = () => {
+                isConnected = false;
+                updateConnectionStatus('disconnected', 'Disconnected');
+                console.log('WebSocket disconnected');
+
+                // Reconnect after 3 seconds
+                setTimeout(connect, 3000);
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+            };
+        }
+
+        // Handle incoming messages
+        function handleMessage(data) {
+            const messagesDiv = document.getElementById('chatMessages');
+
+            if (data.type === 'system') {
+                addMessage('system', data.content, data.timestamp);
+            } else if (data.type === 'user') {
+                // User message already added by sendMessage
+            } else if (data.type === 'typing') {
+                showTypingIndicator();
+            } else if (data.type === 'assistant_chunk') {
+                hideTypingIndicator();
+                appendToLastMessage(data.content);
+            } else if (data.type === 'assistant') {
+                hideTypingIndicator();
+                addMessage('assistant', data.content, data.timestamp);
+            } else if (data.type === 'assistant_complete') {
+                hideTypingIndicator();
+            } else if (data.type === 'error') {
+                hideTypingIndicator();
+                addMessage('system', '⚠️ ' + data.content, data.timestamp);
+            }
+
+            scrollToBottom();
+        }
+
+        // Add message to chat
+        function addMessage(type, content, timestamp) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = 'message-bubble';
+            bubble.textContent = content;
+
+            const time = document.createElement('div');
+            time.className = 'message-time';
+            time.textContent = formatTime(timestamp);
+
+            messageDiv.appendChild(bubble);
+            messageDiv.appendChild(time);
+            messagesDiv.appendChild(messageDiv);
+
+            scrollToBottom();
+        }
+
+        // Append to last assistant message (for streaming)
+        let lastAssistantMessage = null;
+
+        function appendToLastMessage(content) {
+            const messagesDiv = document.getElementById('chatMessages');
+
+            if (!lastAssistantMessage) {
+                lastAssistantMessage = document.createElement('div');
+                lastAssistantMessage.className = 'message assistant';
+
+                const bubble = document.createElement('div');
+                bubble.className = 'message-bubble';
+                bubble.textContent = '';
+
+                const time = document.createElement('div');
+                time.className = 'message-time';
+                time.textContent = formatTime(new Date().toISOString());
+
+                lastAssistantMessage.appendChild(bubble);
+                lastAssistantMessage.appendChild(time);
+                messagesDiv.appendChild(lastAssistantMessage);
+            }
+
+            const bubble = lastAssistantMessage.querySelector('.message-bubble');
+            bubble.textContent += content;
+
+            scrollToBottom();
+        }
+
+        function resetLastMessage() {
+            lastAssistantMessage = null;
+        }
+
+        // Typing indicator
+        function showTypingIndicator() {
+            hideTypingIndicator();  // Remove any existing
+
+            const messagesDiv = document.getElementById('chatMessages');
+            const typing = document.createElement('div');
+            typing.className = 'message assistant';
+            typing.id = 'typingIndicator';
+
+            const indicator = document.createElement('div');
+            indicator.className = 'typing-indicator active';
+            indicator.innerHTML = '<span></span><span></span><span></span>';
+
+            typing.appendChild(indicator);
+            messagesDiv.appendChild(typing);
+
+            scrollToBottom();
+        }
+
+        function hideTypingIndicator() {
+            const typing = document.getElementById('typingIndicator');
+            if (typing) {
+                typing.remove();
+            }
+        }
+
+        // Send message
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+
+            if (!message || !isConnected) return;
+
+            // Add user message to UI
+            addMessage('user', message, new Date().toISOString());
+
+            // Send to WebSocket
+            ws.send(JSON.stringify({ message: message }));
+
+            // Clear input
+            input.value = '';
+
+            // Reset last message tracker
+            resetLastMessage();
+        }
+
+        // Quick message shortcuts
+        function sendQuickMessage(message) {
+            document.getElementById('messageInput').value = message;
+            sendMessage();
+        }
+
+        // Update connection status
+        function updateConnectionStatus(status, text) {
+            const statusDiv = document.getElementById('connectionStatus');
+            statusDiv.className = `status ${status}`;
+            statusDiv.textContent = text;
+        }
+
+        // Format timestamp
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            return date.toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        // Scroll to bottom
+        function scrollToBottom() {
+            const messagesDiv = document.getElementById('chatMessages');
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // Load profile and goals
+        async function loadSidebarInfo() {
+            try {
+                // Load profile status
+                const profileRes = await fetch('/api/profile');
+                const profileData = await profileRes.json();
+
+                const profileStatus = document.getElementById('profileStatus');
+                if (profileData.has_profile) {
+                    profileStatus.innerHTML = '✅ Profile configured<br><small>Personality loaded</small>';
+                } else {
+                    profileStatus.innerHTML = '⚠️ No profile<br><small>Run setup.py</small>';
+                }
+
+                // Load goals
+                const memoryRes = await fetch('/api/memory');
+                const memoryData = await memoryRes.json();
+
+                const goalsInfo = document.getElementById('goalsInfo');
+                const shortTerm = memoryData.goals.short_term.substring(0, 80);
+                goalsInfo.innerHTML = `<strong>Short-term:</strong><br>${shortTerm}...`;
+
+            } catch (error) {
+                console.error('Error loading sidebar info:', error);
+            }
+        }
+
+        // Event listeners
+        document.getElementById('sendButton').addEventListener('click', sendMessage);
+        document.getElementById('messageInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Initialize
+        connect();
+        loadSidebarInfo();
+    </script>
+</body>
+</html>
